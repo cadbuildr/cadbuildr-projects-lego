@@ -243,7 +243,7 @@ except Exception as error:
     raise RuntimeError(
         "Failed to import LEGO package '" + import_path + "'. "
         + message
-        + "\\nLocal dev: run poetry build in py/packages/cadbuildr_projects/lego. "
+        + "\\nLocal dev: run uv build in the repository root. "
         + "Production: copy the wheel to public/local-lego/ or set VITE_LEGO_PACKAGE_WHEEL_URL."
     ) from error
 `.trim();

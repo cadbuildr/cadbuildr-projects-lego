@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build:lego-wheel": "cd .. && poetry build",
+    "build:lego-wheel": "cd .. && uv build",
     "sync-lego-wheel": "pnpm run build:lego-wheel && mkdir -p public/local-lego && cp ../dist/cadbuildr_projects_lego-*.whl public/local-lego/",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
