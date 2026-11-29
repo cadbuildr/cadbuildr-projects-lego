@@ -39,7 +39,7 @@ Defaults:
 
    ```bash
    cd ..
-   poetry build
+   uv build
    ```
 
 2. **Dev:** Vite serves that file from `../dist/…whl` at `/local-lego/cadbuildr_projects_lego-0.1.0-py3-none-any.whl` (see `src/legoLocal.ts` if the version changes).
@@ -51,7 +51,7 @@ Defaults:
    pnpm run build
    ```
 
-   (`sync-lego-wheel` runs `poetry build` in the lego package and copies `../dist/*.whl` into `public/local-lego/`, which Vite emits as `local-lego/*.whl`.)
+   (`sync-lego-wheel` runs `uv build` in the lego package and copies `../dist/*.whl` into `public/local-lego/`, which Vite emits as `local-lego/*.whl`.)
 
 ### Optional: override wheel URL
 

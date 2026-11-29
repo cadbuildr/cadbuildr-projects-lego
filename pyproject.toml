@@ -1,24 +1,46 @@
-[tool.poetry]
+[project]
 name = "cadbuildr-projects-lego"
-version = "0.1.0"
-description = "LEGO-inspired assembly helpers and examples for CADbuildr projects"
-authors = ["CADbuildr Team"]
+version = "0.2.0"
+description = "LEGO-inspired bricks and LEGO Technic-compatible beams, pins, axles and module 1 gears for CADbuildr"
 readme = "README.md"
-packages = [{ include = "cadbuildr_projects" }]
+requires-python = ">=3.10.0,<4.0.0"
+authors = [
+    {name = "CADbuildr Team"},
+]
+dependencies = [
+    "cadbuildr-foundation>=0.3.0,<0.4.0",
+    # Involute tooth outline (power_transmission.gears.spur_gear_part)
+    "cadbuildr-stdlib>=0.5.0,<0.6.0",
+    "numpy>=1.24",
+    "pillow>=12.1.1,<13.0.0",
+    "cairosvg>=2.9.0,<3.0.0",
+]
 
-[tool.poetry.dependencies]
-python = "^3.10"
-cadbuildr-foundation = "^0.2.6"
-cadbuildr-stdlib = "^0.0.0.2"
-pillow = "^12.1.1"
-cairosvg = "^2.9.0"
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0,<9.0.0",
+]
 
-[tool.poetry.group.dev.dependencies]
-pytest = "^8.0.0"
+# Library discovery (cadbuildr.foundation.library).
+[project.entry-points."cadbuildr.libraries"]
+lego_technic = "cadbuildr_projects.lego.technic"
 
 [tool.cadbuildr.dependencies]
-cadbuildr-foundation = "^0.2.6"
+cadbuildr-foundation = "^0.3.0"
+cadbuildr-stdlib = "^0.5.0"
+
+[tool.pytest.ini_options]
+testpaths = [
+    "tests",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "cadbuildr_projects",
+]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = [
+    "hatchling>=1.27.0",
+]
+build-backend = "hatchling.build"

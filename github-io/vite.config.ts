@@ -9,7 +9,7 @@ import { LOCAL_LEGO_URL_SEGMENT, LOCAL_LEGO_WHEEL_FILE } from "./src/legoLocal";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-/** Dev-only: stream the wheel from `../dist/` (run `poetry build` in the lego package dir). */
+/** Dev-only: stream the wheel from `../dist/` (run `uv build` in the lego package dir). */
 function serveLocalLegoWheelFromDist(): Plugin {
   return {
     name: "serve-local-lego-wheel-from-dist",
@@ -26,7 +26,7 @@ function serveLocalLegoWheelFromDist(): Plugin {
           res.statusCode = 404;
           res.setHeader("Content-Type", "text/plain; charset=utf-8");
           res.end(
-            `Missing LEGO wheel at ${wheelPath}.\nRun: cd py/packages/cadbuildr_projects/lego && poetry build`
+            `Missing LEGO wheel at ${wheelPath}.\nRun: cd .. && uv build`
           );
           return;
         }
