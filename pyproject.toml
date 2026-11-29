@@ -1,7 +1,7 @@
 [project]
 name = "cadbuildr-projects-lego"
-version = "0.1.0"
-description = "LEGO-inspired assembly helpers and examples for CADbuildr projects"
+version = "0.2.0"
+description = "LEGO-inspired bricks and LEGO Technic-compatible beams, pins, axles and module 1 gears for CADbuildr"
 readme = "README.md"
 requires-python = ">=3.10.0,<4.0.0"
 authors = [
@@ -9,6 +9,9 @@ authors = [
 ]
 dependencies = [
     "cadbuildr-foundation>=0.3.0,<0.4.0",
+    # Involute tooth outline (power_transmission.gears.spur_gear_part)
+    "cadbuildr-stdlib>=0.5.0,<0.6.0",
+    "numpy>=1.24",
     "pillow>=12.1.1,<13.0.0",
     "cairosvg>=2.9.0,<3.0.0",
 ]
@@ -18,8 +21,13 @@ dev = [
     "pytest>=8.0.0,<9.0.0",
 ]
 
+# Library discovery (cadbuildr.foundation.library).
+[project.entry-points."cadbuildr.libraries"]
+lego_technic = "cadbuildr_projects.lego.technic"
+
 [tool.cadbuildr.dependencies]
 cadbuildr-foundation = "^0.3.0"
+cadbuildr-stdlib = "^0.5.0"
 
 [tool.pytest.ini_options]
 testpaths = [
