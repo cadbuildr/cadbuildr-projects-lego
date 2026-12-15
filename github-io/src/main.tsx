@@ -9,8 +9,20 @@ import {
 import {
   CadbuildrProvider,
   CadbuildrViewer,
+  type SerializedMeshPayload,
 } from "@cadbuildr/sdk-react";
 
+import fortCode from "../examples/fort.py?raw";
+import pixelArtCode from "../examples/pixel-art.py?raw";
+import singleBrickCode from "../examples/single-brick.py?raw";
+import threeBricksRowCode from "../examples/three-bricks-row.py?raw";
+import {
+  BuiltViewer,
+  builtFileUrl,
+  loadBuiltManifest,
+  loadBuiltMesh,
+  type BuiltManifest,
+} from "./built";
 import { resolveKernelApiBaseUrl } from "./kernelApiEnv";
 import { LOCAL_LEGO_URL_SEGMENT, LOCAL_LEGO_WHEEL_FILE } from "./legoLocal";
 import {
@@ -58,6 +70,11 @@ function summarizeDag(dag: KernelDag | null): Record<string, unknown> | null {
   };
 }
 
+/**
+ * An example is a file in `examples/`, named after its id. The page runs that
+ * source in the browser, and the site workflow builds the same file ahead
+ * (see `built.tsx`).
+ */
 type DemoExample = {
   id: string;
   title: string;
@@ -146,12 +163,7 @@ const SINGLE_BRICK_EXAMPLE: DemoExample = {
   title: "Single LEGO brick",
   description: "One 2×2 brick — JSON mesh path; repeated bricks reuse cached geometry by kernel hash.",
   color: "#ef4444",
-  buildPythonCode: () => `
-from ${FOUNDATION_IMPORT_PATH} import show
-from ${LEGO_IMPORT_PATH} import LegoBrick
-
-show(LegoBrick(n_length=2, n_width=2, color="bright_red"))
-`.trim(),
+  buildPythonCode: () => singleBrickCode.trim(),
 };
 
 /** Three identical plates — small check that kernel JSON has one mesh + many partInstances (see browser console). */
@@ -161,12 +173,7 @@ const THREE_BRICKS_ROW_EXAMPLE: DemoExample = {
   description:
     "3× same 2×2 plate — expect one geometry hash in mesh.store, three partInstances; client cache reuses one BufferGeometry.",
   color: "#ef4444",
-  buildPythonCode: () => `
-from ${FOUNDATION_IMPORT_PATH} import show
-from ${LEGO_IMPORT_PATH} import MatrixLegoArt
-
-show(MatrixLegoArt(matrix=[["bright_red", "bright_red", "bright_red"]], block_size_studs=2))
-`.trim(),
+  buildPythonCode: () => threeBricksRowCode.trim(),
 };
 
 /** Same scene as ``py/tests/integration/test_kernel_api_stl_http_sanity.py`` (foundation only, no LEGO package). */
@@ -192,19 +199,9 @@ const LEGO_EXAMPLES: DemoExample[] = [
     id: "fort",
     title: "Fortress perimeter",
     description:
-      "LegoFort: four bonded walls, alternating black & CADbuildr orange courses (regular-height bricks).",
+      "LegoFort: four bonded walls, alternating white & CADbuildr orange courses (regular-height bricks).",
     color: "#E87724",
-    buildPythonCode: () => `
-from ${FOUNDATION_IMPORT_PATH} import show
-from ${LEGO_IMPORT_PATH} import LegoFort
-
-show(LegoFort(
-    n_length_studs=24,
-    n_width_studs=24,
-    n_layers=4,
-    colors=["black", "bright_orange"],
-))
-`.trim(),
+    buildPythonCode: () => fortCode.trim(),
   },
   {
     id: "pixel-art",
@@ -212,12 +209,7 @@ show(LegoFort(
     description:
       "MatrixLegoArt: CADbuildr Code banner from Python (compact B/O matrix, brand hex from logo_dark.svg).",
     color: "#E87724",
-    buildPythonCode: () => `
-from ${FOUNDATION_IMPORT_PATH} import show
-from ${LEGO_IMPORT_PATH} import CADBUILDR_CODE_LOGO_MATRIX, MatrixLegoArt
-
-show(MatrixLegoArt(matrix=CADBUILDR_CODE_LOGO_MATRIX, block_size_studs=2))
-`.trim(),
+    buildPythonCode: () => pixelArtCode.trim(),
   },
 ];
 
@@ -420,6 +412,11 @@ function App() {
   const [logoDropError, setLogoDropError] = React.useState<string | null>(null);
   const [logoStudSize, setLogoStudSize] = React.useState<number>(DEFAULT_LOGO_BLOCK_SIZE_STUDS);
 
+  // undefined until the manifest request settles; null when this copy of the site has none.
+  const [built, setBuilt] = React.useState<BuiltManifest | null | undefined>(undefined);
+  const [builtMesh, setBuiltMesh] = React.useState<{ id: string; mesh: SerializedMeshPayload } | null>(null);
+  const [runtimeWanted, setRuntimeWanted] = React.useState(false);
+
   const pyodideRef = React.useRef<PyodideLike | null>(null);
   const runCounterRef = React.useRef(0);
 
@@ -427,6 +424,55 @@ function App() {
     () => EXAMPLES.find((example) => example.id === activeExampleId) ?? EXAMPLES[0],
     [activeExampleId]
   );
+
+  // The model built at publish time for what is selected, if there is one.
+  const builtEntry = React.useMemo(
+    () => (logoPixelArt ? null : (built?.entries.find((entry) => entry.id === activeExample.id) ?? null)),
+    [activeExample.id, built, logoPixelArt]
+  );
+
+  React.useEffect(() => {
+    void loadBuiltManifest().then((manifest) => {
+      demoLog("built models", { entries: manifest?.entries.map((entry) => entry.id) ?? null });
+      setBuilt(manifest);
+    });
+  }, []);
+
+  React.useEffect(() => {
+    if (!builtEntry) {
+      return;
+    }
+    let cancelled = false;
+    setError(null);
+    loadBuiltMesh(builtEntry).then(
+      (mesh) => {
+        if (!cancelled) {
+          demoLog("built model: mesh loaded", { id: builtEntry.id, parts: mesh.partInstances?.length });
+          setBuiltMesh({ id: builtEntry.id, mesh });
+        }
+      },
+      (meshError) => {
+        if (cancelled) {
+          return;
+        }
+        // Run it in the browser instead.
+        demoWarn("built model: mesh missing, running the example", meshError);
+        setBuilt((manifest) =>
+          manifest ? { ...manifest, entries: manifest.entries.filter((entry) => entry.id !== builtEntry.id) } : manifest
+        );
+      }
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [builtEntry]);
+
+  // Python starts the first time something has to be run here, and then stays.
+  React.useEffect(() => {
+    if (built !== undefined && !builtEntry) {
+      setRuntimeWanted(true);
+    }
+  }, [built, builtEntry]);
 
   const pythonScript = React.useMemo(() => {
     if (logoPixelArt) {
@@ -454,6 +500,9 @@ function App() {
   }, [dag, activeExampleId]);
 
   React.useEffect(() => {
+    if (!runtimeWanted) {
+      return;
+    }
     let cancelled = false;
 
     async function bootstrapRuntime() {
@@ -508,10 +557,10 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [runtimeWanted]);
 
   React.useEffect(() => {
-    if (!runtimeReady || !pyodideRef.current) {
+    if (!runtimeReady || !pyodideRef.current || builtEntry) {
       return;
     }
 
@@ -555,7 +604,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [activeExample.title, activeExampleId, logoPixelArt, pythonScript, runtimeReady]);
+  }, [activeExample.title, activeExampleId, builtEntry, logoPixelArt, pythonScript, runtimeReady]);
 
   const handleDroppedFiles = React.useCallback(async (files: FileList | null) => {
     const file = files?.[0];
@@ -666,28 +715,57 @@ function App() {
             <pre>{error}</pre>
           </div>
         ) : null}
-        <CadbuildrProvider
-          baseUrl={kernelApiBaseUrl}
-          projectKey="lego"
-          {...providerAuth}
-        >
-          <CadbuildrViewer
-            dag={dag}
-            background={SCENE_BG}
-            cameraPosition={[220, 140, 220]}
-            fov={42}
-            meshPosition={MESH_SCENE_POSITION}
-            meshRotation={CAD_Z_UP_TO_Y_UP}
-            onRender={(meta) => {
-              demoLog("CadbuildrViewer: render ready", meta);
-              setError(null);
-            }}
-            onError={(meshError) => {
-              demoError("CadbuildrViewer: render failed", meshError);
-              setError(meshError.message);
-            }}
-          />
-        </CadbuildrProvider>
+        {builtEntry ? (
+          <>
+            {builtMesh?.id === builtEntry.id ? (
+              <BuiltViewer
+                modelKey={builtMesh.id}
+                meshPayload={builtMesh.mesh}
+                background={SCENE_BG}
+                cameraPosition={[220, 140, 220]}
+                fov={42}
+                meshPosition={MESH_SCENE_POSITION}
+                meshRotation={CAD_Z_UP_TO_Y_UP}
+              />
+            ) : null}
+            <nav className="built-downloads" aria-label="Download this model">
+              {builtEntry.artifacts.step ? (
+                <a href={builtFileUrl(builtEntry.artifacts.step)} download={`${builtEntry.id}-step.zip`}>
+                  STEP
+                </a>
+              ) : null}
+              {builtEntry.artifacts.glb ? (
+                <a href={builtFileUrl(builtEntry.artifacts.glb)} download={`${builtEntry.id}.glb`}>
+                  GLB
+                </a>
+              ) : null}
+            </nav>
+          </>
+        ) : (
+          <CadbuildrProvider
+            baseUrl={kernelApiBaseUrl}
+            projectKey="lego"
+            {...providerAuth}
+          >
+            <CadbuildrViewer
+              dag={dag}
+              autoFit
+              background={SCENE_BG}
+              cameraPosition={[220, 140, 220]}
+              fov={42}
+              meshPosition={MESH_SCENE_POSITION}
+              meshRotation={CAD_Z_UP_TO_Y_UP}
+              onRender={(meta) => {
+                demoLog("CadbuildrViewer: render ready", meta);
+                setError(null);
+              }}
+              onError={(meshError) => {
+                demoError("CadbuildrViewer: render failed", meshError);
+                setError(meshError.message);
+              }}
+            />
+          </CadbuildrProvider>
+        )}
       </main>
     </div>
   );

@@ -3,16 +3,37 @@
 The site of this project, live at
 <https://cadbuildr--cadbuildr-projects-lego.cadbuildr.io>.
 
-It runs the `cadbuildr_projects.lego` Python package in the browser (Pyodide),
-sends the resulting model to the CADbuildr kernel API and shows the meshes
+The examples are built when the site is published, so the page shows them
+straight away from files. For a model that was not built ahead (a dropped
+logo), it runs the `cadbuildr_projects.lego` Python package in the browser
+(Pyodide), sends the model to the CADbuildr kernel API and shows the meshes
 with `@cadbuildr/sdk-react`.
 
 ## What is on the page
 
 - **Single LEGO brick** (shown first): one 2×2 brick.
-- An example gallery: a row of bricks, `LegoFort`, `MatrixLegoArt`, a skyline.
-- Drop an image on the page to turn it into LEGO pixel art, with the Python
-  that builds it.
+- An example gallery: a row of bricks, `LegoFort`, `MatrixLegoArt`. Each has
+  STEP and GLB downloads.
+- Drop an image on the page to turn it into LEGO pixel art.
+
+## Models built at publish time
+
+Each example is a file in `examples/`, named after its id. The CADbuildr CLI
+builds them into `public/cadbuildr/` (from the repository root, in the
+environment that has the package installed):
+
+```bash
+cadbuildr mcp --install-browser     # once: the headless viewer
+cadbuildr artifact build github-io/examples/*.py -o github-io/public/cadbuildr
+```
+
+That writes `manifest.json` and, per example, `mesh.json`, `model.glb`,
+`step.zip`, `thumbnail.png` and `dag.json`. The page reads
+`cadbuildr/manifest.json` (`src/built.tsx`) and draws the mesh of the selected
+example. Without that folder the page still works: it runs the same example
+file in the browser. Python is only downloaded when something has to run.
+
+To add an example, add `examples/<id>.py` and its entry in `src/main.tsx`.
 
 ## Run it locally
 
