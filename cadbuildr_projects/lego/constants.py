@@ -1,4 +1,22 @@
-"""Dimensions and color palette for LEGO-like modeling."""
+"""Dimensions and color palette for LEGO-like modeling.
+
+Brick numbers are the print-at-home research map's LEGO rows
+(``docs/strategy/ecosystems/print-at-home.md`` §5, §12.5), from the LUGNET
+dimension FAQ and BrickLink help pages [S46]
+(https://www.lugnet.com/~330/FAQ/Build/dimensions):
+
+- pitch 8.0, brick 9.6, plate 3.2, stud Ø 4.8 x ~1.7 (1.6-1.8), 0.1 mm off
+  every side of the outline (1 x 1 = 7.8) [S46].
+- Wall 1.5 mm: the *measured* wall [S46]. The formula (8 - 4.8) / 2 gives
+  1.6 and one blog comment says 1.2 [S47]. In a 7.8 mm wide 1 x N brick a
+  1.5 wall leaves the 4.8 stud 0 mm of play (7.8 - 3.0 = 4.8, derived),
+  1.6 a 0.2 mm interference, 1.2 a 0.6 mm gap. Test-print.
+- Underside of 2 x N bricks: hollow tubes **between** four studs,
+  OD = sqrt(2) x 8 - 4.8 = 6.51 (touches the four studs), wall 0.657 [S46].
+- Underside of 1 x N bricks: a solid pin between studs; its diameter is
+  unknown in the map (no citable figure, §12.5), so ``pin_diameter`` is
+  ``None`` and 1 x N bricks get no pins unless you pass one.
+"""
 
 from dataclasses import dataclass
 from math import sqrt
@@ -9,11 +27,23 @@ class LegoDimensions:
     stud_pitch: float = 8.0
     brick_height: float = 9.6
     plate_height: float = 3.2
-    wall_thickness: float = 1.2
+    wall_thickness: float = 1.5  # measured [S46]; formula 1.6, blog 1.2 [S47]
     stud_diameter: float = 4.8
     stud_height: float = 1.7
-    tube_diameter: float = 2.6
-    clearance: float = 0.2
+    tube_outer_diameter: float = sqrt(2.0) * 8.0 - 4.8  # 6.51, between 4 studs [S46]
+    tube_wall: float = 0.657  # [S46]
+    pin_diameter: float | None = None  # 1 x N underside pin: unknown in the map
+    clearance: float = 0.2  # 0.1 per side [S46][S47]
+
+    @property
+    def tube_diameter(self) -> float:
+        """Back-compat alias of :attr:`tube_outer_diameter`."""
+        return self.tube_outer_diameter
+
+    @property
+    def tube_inner_diameter(self) -> float:
+        """6.51 - 2 x 0.657 = 5.20 (derived)."""
+        return self.tube_outer_diameter - 2.0 * self.tube_wall
 
 
 LEGO_DIMENSIONS = LegoDimensions()

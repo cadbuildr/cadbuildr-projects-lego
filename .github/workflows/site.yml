@@ -1,0 +1,54 @@
+name: site
+
+# Builds the demo site in github-io/ and, on main, pushes the built files to
+# the gh-pages branch. The CADbuildr site host publishes that branch at
+# https://cadbuildr--cadbuildr-projects-lego.cadbuildr.io
+# (see [tool.cadbuildr.project.site] in pyproject.toml).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: github-io/package-lock.json
+      - name: Build the Python wheel the page installs
+        run: |
+          uv build --wheel
+          mkdir -p github-io/public/local-lego
+          cp dist/cadbuildr_projects_lego-*.whl github-io/public/local-lego/
+      - name: Build the site
+        working-directory: github-io
+        run: |
+          npm ci
+          npm run build
+      - name: Push the built site to gh-pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        working-directory: github-io/dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "site: built from ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

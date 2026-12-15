@@ -9,7 +9,7 @@ import { LOCAL_LEGO_URL_SEGMENT, LOCAL_LEGO_WHEEL_FILE } from "./src/legoLocal";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-/** Dev-only: stream the wheel from `../dist/` (run `poetry build` in the lego package dir). */
+/** Dev-only: stream the wheel from `../dist/` (run `uv build` in the lego package dir). */
 function serveLocalLegoWheelFromDist(): Plugin {
   return {
     name: "serve-local-lego-wheel-from-dist",
@@ -26,7 +26,7 @@ function serveLocalLegoWheelFromDist(): Plugin {
           res.statusCode = 404;
           res.setHeader("Content-Type", "text/plain; charset=utf-8");
           res.end(
-            `Missing LEGO wheel at ${wheelPath}.\nRun: cd py/packages/cadbuildr_projects/lego && poetry build`
+            `Missing LEGO wheel at ${wheelPath}.\nRun: uv build in the Python package directory (parent of github-io/)`
           );
           return;
         }
@@ -37,16 +37,27 @@ function serveLocalLegoWheelFromDist(): Plugin {
   };
 }
 
+/** Build: stop when the wheel the page will ask for is not in `public/` (a stale name in `src/legoLocal.ts`). */
+function requireLegoWheelInPublic(): Plugin {
+  return {
+    name: "require-lego-wheel-in-public",
+    apply: "build",
+    buildStart() {
+      const wheelPath = path.resolve(__dirname, "public", LOCAL_LEGO_URL_SEGMENT, LOCAL_LEGO_WHEEL_FILE);
+      if (!fs.existsSync(wheelPath) && !process.env.VITE_LEGO_PACKAGE_WHEEL_URL) {
+        this.error(`Missing ${wheelPath}. Run: npm run sync-lego-wheel (and keep src/legoLocal.ts on the package version).`);
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  base: (process.env.VITE_APP_BASE_PATH as string | undefined) ?? "/",
-  plugins: [react(), serveLocalLegoWheelFromDist()],
+  // Relative, so one build is served at a domain root (cadbuildr.io) or under a path (GitHub Pages).
+  base: (process.env.VITE_APP_BASE_PATH as string | undefined) ?? "./",
+  plugins: [react(), serveLocalLegoWheelFromDist(), requireLegoWheelInPublic()],
   server: {
     host: "0.0.0.0",
     port: 3007,
-    // Optional: same-origin `/v1` → local kernel-api for ad-hoc testing (the demo uses the hosted API from `@cadbuildr/cad-kernel-r3f`).
-    proxy: {
-      "/v1": { target: "http://127.0.0.1:8087", changeOrigin: true },
-    },
   },
   build: {
     outDir: "dist",
