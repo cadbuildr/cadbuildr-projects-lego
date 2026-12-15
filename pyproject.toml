@@ -1,24 +1,49 @@
-[tool.poetry]
+[project]
+keywords = ["cadbuildr", "cad", "cad-as-code", "parametric-cad", "3d-modeling"]
+classifiers = ["Intended Audience :: Developers", "Intended Audience :: Manufacturing", "Programming Language :: Python :: 3", "Topic :: Multimedia :: Graphics :: 3D Modeling", "Topic :: Scientific/Engineering"]
 name = "cadbuildr-projects-lego"
 version = "0.1.0"
 description = "LEGO-inspired assembly helpers and examples for CADbuildr projects"
-authors = ["CADbuildr Team"]
 readme = "README.md"
-packages = [{ include = "cadbuildr_projects" }]
+requires-python = ">=3.10.0,<4.0.0"
+authors = [
+    {name = "CADbuildr Team"},
+]
+dependencies = [
+    "cadbuildr-foundation>=0.2.17,<0.5.0",
+    "cadbuildr-stdlib>=0.6.0,<0.7.0",
+    "pillow>=12.1.1,<13.0.0",
+    "cairosvg>=2.9.0,<3.0.0",
+]
 
-[tool.poetry.dependencies]
-python = "^3.10"
-cadbuildr-foundation = "^0.2.6"
-cadbuildr-stdlib = "^0.0.0.2"
-pillow = "^12.1.1"
-cairosvg = "^2.9.0"
-
-[tool.poetry.group.dev.dependencies]
-pytest = "^8.0.0"
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0,<9.0.0",
+]
 
 [tool.cadbuildr.dependencies]
-cadbuildr-foundation = "^0.2.6"
+cadbuildr-foundation = "^0.2.17"
+
+# The demo site: .github/workflows/site.yml builds github-io/ and pushes the
+# result to the gh-pages branch, which is published at
+# https://cadbuildr--cadbuildr-projects-lego.cadbuildr.io
+[tool.cadbuildr.project.site]
+dir = "."
+branch = "gh-pages"
+
+[tool.hatch.build.targets.wheel]
+packages = [
+    "cadbuildr_projects",
+]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = [
+    "hatchling>=1.27.0",
+]
+build-backend = "hatchling.build"
+
+[project.urls]
+Homepage = "https://cadbuildr.com"
+Documentation = "https://documentation.cadbuildr.com"
+Repository = "https://github.com/cadbuildr/cadbuildr-projects-lego"
+Changelog = "https://github.com/cadbuildr/cadbuildr-projects-lego/blob/main/CHANGELOG.md"

@@ -1,17 +1,62 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import { OrbitControls } from "@react-three/drei";
-import { Canvas } from "@react-three/fiber";
-import { KernelApiClient, KernelStlMesh, type KernelDag } from "@cadbuildr/cad-kernel-r3f";
+import { type KernelDag } from "@cadbuildr/cad-kernel-r3f";
 import {
   initializeCadPyodideRuntime,
   runCadPythonCode,
   type PyodideLike,
 } from "@cadbuildr/cad-pyodide-runtime";
+import {
+  CadbuildrProvider,
+  CadbuildrViewer,
+} from "@cadbuildr/sdk-react";
 
-import { ColoredKernelMeshGroup } from "./ColoredKernelMeshGroup";
+import { resolveKernelApiBaseUrl } from "./kernelApiEnv";
 import { LOCAL_LEGO_URL_SEGMENT, LOCAL_LEGO_WHEEL_FILE } from "./legoLocal";
+import {
+  FOUNDATION_VERSION,
+  FOUNDATION_WHEEL_URL,
+  KEYLESS_TOKEN,
+  ON_CADBUILDR_SITE,
+  keylessFetch,
+  siteUrl,
+} from "./site";
 import "./styles.css";
+
+const DEMO_LOG = "[lego-demo]";
+
+function demoLog(message: string, detail?: Record<string, unknown> | null): void {
+  if (detail != null) {
+    console.info(DEMO_LOG, message, detail);
+  } else {
+    console.info(DEMO_LOG, message);
+  }
+}
+
+function demoWarn(message: string, detail?: unknown): void {
+  console.warn(DEMO_LOG, message, detail);
+}
+
+function demoError(message: string, detail?: unknown): void {
+  console.error(DEMO_LOG, message, detail);
+}
+
+function summarizeDag(dag: KernelDag | null): Record<string, unknown> | null {
+  if (!dag) {
+    return null;
+  }
+  const dagObj = dag.DAG && typeof dag.DAG === "object" ? (dag.DAG as Record<string, unknown>) : {};
+  const ser =
+    dag.serializableNodes && typeof dag.serializableNodes === "object"
+      ? (dag.serializableNodes as Record<string, unknown>)
+      : {};
+  return {
+    version: dag.version,
+    rootNodeId: dag.rootNodeId,
+    dagNodeCount: Object.keys(dagObj).length,
+    serializableTypeCount: Object.keys(ser).length,
+  };
+}
 
 type DemoExample = {
   id: string;
@@ -30,10 +75,6 @@ type LogoPixelArtState = {
 
 const FOUNDATION_IMPORT_PATH =
   (import.meta.env.VITE_FOUNDATION_IMPORT_PATH as string | undefined) ?? "cadbuildr.foundation";
-const FOUNDATION_PACKAGE_NAME =
-  (import.meta.env.VITE_FOUNDATION_PACKAGE_NAME as string | undefined) ?? "cadbuildr-foundation";
-const FOUNDATION_VERSION =
-  (import.meta.env.VITE_FOUNDATION_VERSION as string | undefined) ?? "^0.2.0";
 const FOUNDATION_DAG_UTILS_PATH = `${FOUNDATION_IMPORT_PATH}.dag_utils`;
 
 const LEGO_IMPORT_PATH =
@@ -49,10 +90,7 @@ function resolveLegoWheelUrl(): string {
   if (typeof window === "undefined") {
     return "";
   }
-  return new URL(
-    `${LOCAL_LEGO_URL_SEGMENT}/${LOCAL_LEGO_WHEEL_FILE}`,
-    window.location.origin + import.meta.env.BASE_URL
-  ).href;
+  return siteUrl(`${LOCAL_LEGO_URL_SEGMENT}/${LOCAL_LEGO_WHEEL_FILE}`);
 }
 
 const DEFAULT_LOGO_BLOCK_SIZE_STUDS = 2;
@@ -96,17 +134,76 @@ show(
 `.trim();
 }
 
-const EXAMPLES: DemoExample[] = [
+/** Viewer scene background (CADbuildr brand from brand-identity colors). The SDK Viewer
+ *  owns the grid/light defaults. */
+const SCENE_BG = "#141a1c";
+
+/** Keep the foundation-only cube in the list (STL path) for parity with ``test_kernel_api_stl_http_sanity``. */
+const INCLUDE_SANITY_CUBE_EXAMPLE = false;
+
+const SINGLE_BRICK_EXAMPLE: DemoExample = {
+  id: "single-brick",
+  title: "Single LEGO brick",
+  description: "One 2×2 brick — JSON mesh path; repeated bricks reuse cached geometry by kernel hash.",
+  color: "#ef4444",
+  buildPythonCode: () => `
+from ${FOUNDATION_IMPORT_PATH} import show
+from ${LEGO_IMPORT_PATH} import LegoBrick
+
+show(LegoBrick(n_length=2, n_width=2, color="bright_red"))
+`.trim(),
+};
+
+/** Three identical plates — small check that kernel JSON has one mesh + many partInstances (see browser console). */
+const THREE_BRICKS_ROW_EXAMPLE: DemoExample = {
+  id: "three-bricks-row",
+  title: "Three bricks (row)",
+  description:
+    "3× same 2×2 plate — expect one geometry hash in mesh.store, three partInstances; client cache reuses one BufferGeometry.",
+  color: "#ef4444",
+  buildPythonCode: () => `
+from ${FOUNDATION_IMPORT_PATH} import show
+from ${LEGO_IMPORT_PATH} import MatrixLegoArt
+
+show(MatrixLegoArt(matrix=[["bright_red", "bright_red", "bright_red"]], block_size_studs=2))
+`.trim(),
+};
+
+/** Same scene as ``py/tests/integration/test_kernel_api_stl_http_sanity.py`` (foundation only, no LEGO package). */
+const SANITY_CUBE_EXAMPLE: DemoExample = {
+  id: "sanity-cube",
+  title: "Sanity cube (foundation only)",
+  description: "Part + Extrusion + Square — STL path (matches HTTP sanity test workload).",
+  color: "#ec4899",
+  buildPythonCode: () => `
+from ${FOUNDATION_IMPORT_PATH} import Extrusion, Part, Sketch, Square, show
+
+cube = Part()
+sketch = Sketch(cube.xy())
+square = Square.from_center_and_side(sketch.origin, 30)
+cube.add_operation(Extrusion(square, 30))
+cube.paint("pink")
+show(cube)
+`.trim(),
+};
+
+const LEGO_EXAMPLES: DemoExample[] = [
   {
     id: "fort",
     title: "Fortress perimeter",
-    description: "LegoFort: four identical bonded walls, shared corners, centered footprint.",
-    color: "#f97316",
+    description:
+      "LegoFort: four bonded walls, alternating black & CADbuildr orange courses (regular-height bricks).",
+    color: "#E87724",
     buildPythonCode: () => `
 from ${FOUNDATION_IMPORT_PATH} import show
 from ${LEGO_IMPORT_PATH} import LegoFort
 
-show(LegoFort(n_length_studs=24, n_width_studs=24, n_layers=4))
+show(LegoFort(
+    n_length_studs=24,
+    n_width_studs=24,
+    n_layers=4,
+    colors=["black", "bright_orange"],
+))
 `.trim(),
   },
   {
@@ -122,46 +219,13 @@ from ${LEGO_IMPORT_PATH} import CADBUILDR_CODE_LOGO_MATRIX, MatrixLegoArt
 show(MatrixLegoArt(matrix=CADBUILDR_CODE_LOGO_MATRIX, block_size_studs=2))
 `.trim(),
   },
-  {
-    id: "skyline",
-    title: "Layered skyline",
-    description: "A custom scene built with LegoBrick + LegoInterface grid placement helpers.",
-    color: "#34d399",
-    buildPythonCode: () => `
-from ${FOUNDATION_IMPORT_PATH} import Assembly, show
-from ${LEGO_IMPORT_PATH} import LegoBrick, LegoInterface
+];
 
-class LegoSkyline(Assembly):
-    def __init__(self):
-        super().__init__()
-        interface = LegoInterface()
-        palette = ["bright_red", "bright_orange", "bright_yellow", "bright_green", "bright_blue"]
-
-        for tower_idx in range(7):
-            height = 2 + (tower_idx % 4) + (tower_idx // 2)
-            x_studs = tower_idx * 4
-            for z_layer in range(height):
-                color = palette[(tower_idx + z_layer) % len(palette)]
-                interface.place(
-                    LegoBrick(n_length=4, n_width=2, color=color),
-                    n_x=x_studs,
-                    n_y=(z_layer % 2) * 2,
-                    n_z=z_layer,
-                )
-
-        for x_studs in range(0, 28, 2):
-            interface.place(
-                LegoBrick(n_length=2, n_width=2, short_height=True, color="dark_bluish_gray"),
-                n_x=x_studs,
-                n_y=-4,
-                n_z=0,
-            )
-
-        interface.apply(self)
-
-show(LegoSkyline())
-`.trim(),
-  },
+const EXAMPLES: DemoExample[] = [
+  SINGLE_BRICK_EXAMPLE,
+  THREE_BRICKS_ROW_EXAMPLE,
+  ...(INCLUDE_SANITY_CUBE_EXAMPLE ? [SANITY_CUBE_EXAMPLE] : []),
+  ...LEGO_EXAMPLES,
 ];
 
 function buildFoundationCompatibilityScript(foundationImportPath: string): string {
@@ -243,7 +307,7 @@ except Exception as error:
     raise RuntimeError(
         "Failed to import LEGO package '" + import_path + "'. "
         + message
-        + "\\nLocal dev: run poetry build in py/packages/cadbuildr_projects/lego. "
+        + "\\nLocal dev: run uv build in the Python package directory (parent of github-io/). "
         + "Production: copy the wheel to public/local-lego/ or set VITE_LEGO_PACKAGE_WHEEL_URL."
     ) from error
 `.trim();
@@ -371,9 +435,23 @@ function App() {
     return activeExample.buildPythonCode();
   }, [activeExample, logoPixelArt, logoStudSize]);
 
-  const client = React.useMemo(() => new KernelApiClient({ defaultKernel: "replicad" }), []);
+  const kernelApiBaseUrl = React.useMemo(() => resolveKernelApiBaseUrl(), []);
+  // On its own site the page needs no key. Elsewhere (local dev, another host) give it a
+  // publishable SDK key (VITE_CADBUILDR_SDK_KEY_ID) or a session token.
+  const providerAuth = React.useMemo(() => {
+    const sessionToken = (import.meta.env.VITE_CADBUILDR_SESSION_TOKEN as string | undefined)?.trim();
+    const keyId = (import.meta.env.VITE_CADBUILDR_SDK_KEY_ID as string | undefined)?.trim();
+    if (sessionToken) return { sessionToken };
+    if (keyId && !ON_CADBUILDR_SITE) return { keyId };
+    return { sessionToken: KEYLESS_TOKEN, fetchImpl: keylessFetch };
+  }, []);
 
-  const useColoredKernelMesh = logoPixelArt !== null || activeExampleId === "pixel-art";
+  React.useEffect(() => {
+    demoLog("viewer: DAG changed", {
+      activeExampleId,
+      ...(summarizeDag(dag) ?? {}),
+    });
+  }, [dag, activeExampleId]);
 
   React.useEffect(() => {
     let cancelled = false;
@@ -381,11 +459,13 @@ function App() {
     async function bootstrapRuntime() {
       try {
         setError(null);
+        demoLog("bootstrap: starting (Pyodide + foundation + LEGO wheel)");
 
         const pyodide = await initializeCadPyodideRuntime({
+          // The runtime installs `<name><version>`; a wheel URL with "*" installs that wheel.
           packages: {
-            foundation: FOUNDATION_VERSION,
-            foundationPackageName: FOUNDATION_PACKAGE_NAME,
+            foundation: "*",
+            foundationPackageName: FOUNDATION_WHEEL_URL,
           },
           foundationImportPath: FOUNDATION_IMPORT_PATH,
           foundationDagUtilsPath: FOUNDATION_DAG_UTILS_PATH,
@@ -409,11 +489,17 @@ function App() {
 
         pyodideRef.current = pyodide;
         setRuntimeReady(true);
+        demoLog("bootstrap: ready", {
+          legoWheelUrl: resolveLegoWheelUrl(),
+          foundation: FOUNDATION_VERSION,
+          kernelApiBaseUrl,
+        });
       } catch (runtimeError) {
         if (cancelled) {
           return;
         }
         const message = runtimeError instanceof Error ? runtimeError.message : String(runtimeError);
+        demoError("bootstrap failed", runtimeError);
         setError(message);
       }
     }
@@ -436,6 +522,7 @@ function App() {
       try {
         setError(null);
         setDag(null);
+        demoLog("runExample: executing Python", { runId, activeExampleId, logoPixelArt: !!logoPixelArt });
 
         const result = await runCadPythonCode(pyodideRef.current as PyodideLike, pythonScript, {
           foundationImportPath: FOUNDATION_IMPORT_PATH,
@@ -443,15 +530,22 @@ function App() {
         });
 
         if (cancelled || runId !== runCounterRef.current) {
+          demoLog("runExample: stale run discarded", { runId });
           return;
         }
 
-        setDag((result.dag as KernelDag | null) ?? null);
+        const nextDag = (result.dag as KernelDag | null) ?? null;
+        demoLog("runExample: DAG captured", summarizeDag(nextDag));
+        if (!nextDag) {
+          demoWarn("runExample: DAG is null — kernel mesh will not render");
+        }
+        setDag(nextDag);
       } catch (runError) {
         if (cancelled || runId !== runCounterRef.current) {
           return;
         }
         const message = runError instanceof Error ? runError.message : String(runError);
+        demoError("runExample: Python failed", runError);
         setError(message);
       }
     }
@@ -461,7 +555,7 @@ function App() {
     return () => {
       cancelled = true;
     };
-  }, [activeExample.title, logoPixelArt, pythonScript, runtimeReady]);
+  }, [activeExample.title, activeExampleId, logoPixelArt, pythonScript, runtimeReady]);
 
   const handleDroppedFiles = React.useCallback(async (files: FileList | null) => {
     const file = files?.[0];
@@ -483,7 +577,7 @@ function App() {
     <div className="app-shell">
       <aside className="sidebar">
         <header className="sidebar-header">
-          <h1>LEGO GitHub Pages Demo</h1>
+          <h1>CADbuildr LEGO</h1>
         </header>
 
         <section className="logo-drop-card">
@@ -572,49 +666,33 @@ function App() {
             <pre>{error}</pre>
           </div>
         ) : null}
-        <Canvas camera={{ position: [220, 140, 220], fov: 42 }}>
-          <color attach="background" args={["#0b1220"]} />
-          <ambientLight intensity={0.85} />
-          <hemisphereLight intensity={0.3} groundColor="#1f2937" />
-          <directionalLight intensity={1.1} position={[20, 40, 25]} />
-          <gridHelper args={[320, 32, "#334155", "#1f2937"]} position={MESH_SCENE_POSITION} />
-          <axesHelper args={[25]} position={MESH_SCENE_POSITION} />
-          {dag && useColoredKernelMesh ? (
-            <ColoredKernelMeshGroup
-              dag={dag}
-              position={MESH_SCENE_POSITION}
-              rotation={CAD_Z_UP_TO_Y_UP}
-              onLoaded={() => {
-                setError(null);
-              }}
-              onError={(meshError) => {
-                setError(meshError.message);
-              }}
-            />
-          ) : null}
-          {dag && !useColoredKernelMesh ? (
-            <KernelStlMesh
-              dag={dag}
-              client={client}
-              color={activeExample.color}
-              meshProps={{
-                position: MESH_SCENE_POSITION,
-                rotation: CAD_Z_UP_TO_Y_UP,
-              }}
-              onError={(meshError) => {
-                setError(meshError.message);
-              }}
-            />
-          ) : null}
-          <OrbitControls makeDefault target={MESH_SCENE_POSITION} />
-        </Canvas>
+        <CadbuildrProvider
+          baseUrl={kernelApiBaseUrl}
+          projectKey="lego"
+          {...providerAuth}
+        >
+          <CadbuildrViewer
+            dag={dag}
+            background={SCENE_BG}
+            cameraPosition={[220, 140, 220]}
+            fov={42}
+            meshPosition={MESH_SCENE_POSITION}
+            meshRotation={CAD_Z_UP_TO_Y_UP}
+            onRender={(meta) => {
+              demoLog("CadbuildrViewer: render ready", meta);
+              setError(null);
+            }}
+            onError={(meshError) => {
+              demoError("CadbuildrViewer: render failed", meshError);
+              setError(meshError.message);
+            }}
+          />
+        </CadbuildrProvider>
       </main>
     </div>
   );
 }
 
-ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>
-);
+// Avoid StrictMode here: in dev it double-mounts effects and fires duplicate kernel-api
+// renders; prod kernel-api often runs KERNEL_API_WORKERS=1, so overlapping POSTs can 504.
+ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(<App />);
