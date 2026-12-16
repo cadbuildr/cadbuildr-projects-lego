@@ -1,0 +1,19 @@
+# How this library's Hub page is set up (docs: project templates).
+# The template is picked in pyproject.toml: library.
+
+# The 3D views are the site's examples (github-io/examples/*.py), so the
+# Hub page and https://cadbuildr--cadbuildr-projects-lego.cadbuildr.io show
+# the same models. Each file builds one model and calls show().
+models:
+  fort: { title: Fort, file: github-io/examples/fort.py, description: "24 x 24 studs, four layers" }
+  pixel-art: { title: Pixel art, file: github-io/examples/pixel-art.py }
+  three-bricks-row: { title: Three bricks in a row, file: github-io/examples/three-bricks-row.py }
+  single-brick: { title: Single brick, file: github-io/examples/single-brick.py }
+
+guidance: |
+  cadbuildr_projects.lego models LEGO-compatible bricks at the system's
+  published dimensions (constants.py: 8 mm stud pitch, 9.6 mm brick height)
+  and places them on stud grids with joints (interface.py), not by typed-in
+  coordinates. brick.py holds LegoBrick, assemblies.py the builds (LegoRow,
+  LegoFort), pixel_art.py and minifig.py the rest. Add a build there and an
+  example file next to the others in github-io/examples/.

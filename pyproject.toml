@@ -27,6 +27,9 @@ cadbuildr-foundation = ">=0.4.0,<0.5.0"
 # The demo site: .github/workflows/site.yml builds github-io/ and pushes the
 # result to the gh-pages branch, which is published at
 # https://cadbuildr--cadbuildr-projects-lego.cadbuildr.io
+[tool.cadbuildr.project]
+template = "library"
+
 [tool.cadbuildr.project.site]
 dir = "."
 branch = "gh-pages"
