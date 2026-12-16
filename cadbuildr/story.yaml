@@ -15,3 +15,4 @@ beats:
     title: Course by course
     caption: The four courses, lifted apart in build order.
   - orbit: { turns: 0.25, from: iso-back }
+    caption: "Change n_length_studs, n_width_studs or n_layers and the fort rebuilds on the stud grid."
