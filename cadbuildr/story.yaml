@@ -1,0 +1,17 @@
+# Scroll tour of the fort (github-io/examples/fort.py) on the Hub and cadbuildr.io.
+# Bricks are numbered layer by layer as the fort is built: 1-24 is the bottom
+# course, 73-96 the top. Beats name parts, never coordinates.
+version: 1
+entry: fort
+title: A LEGO fort in Python
+beats:
+  - orbit: { turns: 0.5, from: iso }
+    title: 96 bricks, placed by code
+    caption: A 24 x 24 stud fort, four courses high. Each brick is placed on a stud of the course below (StudInterface.place), never by millimetre coordinates.
+  - focus: { parts: [lego_brick_73, lego_brick_74, lego_brick_75, lego_brick_76, lego_brick_77, lego_brick_78, lego_brick_79, lego_brick_80, lego_brick_81, lego_brick_82, lego_brick_83, lego_brick_84, lego_brick_85, lego_brick_86, lego_brick_87, lego_brick_88, lego_brick_89, lego_brick_90, lego_brick_91, lego_brick_92, lego_brick_93, lego_brick_94, lego_brick_95, lego_brick_96], from: top, zoom: 1.1 }
+    title: Running bond
+    caption: Each course is offset half a brick from the one below, so every joint is bridged.
+  - explode: { groups: [[lego_brick_1, lego_brick_2, lego_brick_3, lego_brick_4, lego_brick_5, lego_brick_6, lego_brick_7, lego_brick_8, lego_brick_9, lego_brick_10, lego_brick_11, lego_brick_12, lego_brick_13, lego_brick_14, lego_brick_15, lego_brick_16, lego_brick_17, lego_brick_18, lego_brick_19, lego_brick_20, lego_brick_21, lego_brick_22, lego_brick_23, lego_brick_24], [lego_brick_25, lego_brick_26, lego_brick_27, lego_brick_28, lego_brick_29, lego_brick_30, lego_brick_31, lego_brick_32, lego_brick_33, lego_brick_34, lego_brick_35, lego_brick_36, lego_brick_37, lego_brick_38, lego_brick_39, lego_brick_40, lego_brick_41, lego_brick_42, lego_brick_43, lego_brick_44, lego_brick_45, lego_brick_46, lego_brick_47, lego_brick_48], [lego_brick_49, lego_brick_50, lego_brick_51, lego_brick_52, lego_brick_53, lego_brick_54, lego_brick_55, lego_brick_56, lego_brick_57, lego_brick_58, lego_brick_59, lego_brick_60, lego_brick_61, lego_brick_62, lego_brick_63, lego_brick_64, lego_brick_65, lego_brick_66, lego_brick_67, lego_brick_68, lego_brick_69, lego_brick_70, lego_brick_71, lego_brick_72], [lego_brick_73, lego_brick_74, lego_brick_75, lego_brick_76, lego_brick_77, lego_brick_78, lego_brick_79, lego_brick_80, lego_brick_81, lego_brick_82, lego_brick_83, lego_brick_84, lego_brick_85, lego_brick_86, lego_brick_87, lego_brick_88, lego_brick_89, lego_brick_90, lego_brick_91, lego_brick_92, lego_brick_93, lego_brick_94, lego_brick_95, lego_brick_96]], distance: 1.4, from: iso }
+    title: Course by course
+    caption: The four courses, lifted apart in build order.
+  - orbit: { turns: 0.25, from: iso-back }
