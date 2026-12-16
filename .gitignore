@@ -29,3 +29,6 @@ dist/
 
 # github-io (Vite / npm)
 github-io/node_modules/
+
+# CADbuildr Prototype app: per-folder Python environment
+.cadbuildr_code/
