@@ -1,0 +1,179 @@
+{
+  "version": 1,
+  "project": "cadbuildr/lego",
+  "commit": "4d711aca8bea5b1f89d6dfbcc6b486cceb347c7c",
+  "builtAt": "2026-12-19T02:13:45Z",
+  "foundation": "0.4.2",
+  "renderer": "d41db9e1cc78",
+  "default": "fort",
+  "entries": [
+    {
+      "id": "fort",
+      "title": "Fort",
+      "source": "github-io/examples/fort.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:3c91077cd1119d0117e5c45fb6ddfce08e5dbe077c79ac2171d85db25b6e8678",
+      "parts": 96,
+      "triangles": 431376,
+      "artifacts": {
+        "mesh": {
+          "url": "fort/mesh.json",
+          "format": "kernel-json",
+          "bytes": 923115,
+          "sha256": "09b8ffbfb0fd41773d82af0ba3b786201e1db7ed35b9ac4d6e34911228ab3ab4"
+        },
+        "glb": {
+          "url": "fort/model.glb",
+          "bytes": 613712,
+          "sha256": "fbfa7d94fa89a01d16ca4198ba51e3b292defd78c2252245fdb30e943f4f50df"
+        },
+        "dag": {
+          "url": "fort/dag.json",
+          "bytes": 1456222,
+          "sha256": "62e87f1fd2a20df1063aac70367ee862538b0310ec714e9aab44b2b00cf389e7"
+        },
+        "thumbnail": {
+          "url": "fort/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 103232,
+          "sha256": "f1a76ab83811de06abd7e6c19a6e755fbf3d503d6020145615b6dbaf80444290"
+        },
+        "step": {
+          "url": "fort/step.zip",
+          "files": 96,
+          "bytes": 1099432,
+          "sha256": "a7b7ec92878f23f05b2fcd2d5243a030b9840c2f59cd790eb05bf4490b8ffe44"
+        }
+      }
+    },
+    {
+      "id": "pixel-art",
+      "title": "Pixel art",
+      "source": "github-io/examples/pixel-art.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:31e31d20e2201f7ca91b5550059b50114a1f07c7b005bf2273d71d65c7fd7c20",
+      "parts": 162,
+      "triangles": 253368,
+      "artifacts": {
+        "mesh": {
+          "url": "pixel-art/mesh.json",
+          "format": "kernel-json",
+          "bytes": 138874,
+          "sha256": "5e7ef9a0aca9de78934e8e92412488a385ddc774d0dbb649d502c35a01ac8ecd"
+        },
+        "glb": {
+          "url": "pixel-art/model.glb",
+          "bytes": 95028,
+          "sha256": "16850526e7e6dfff6b2e8840020c8e5b323a5ec8f83edd99d90a40def2f83336"
+        },
+        "dag": {
+          "url": "pixel-art/dag.json",
+          "bytes": 1823015,
+          "sha256": "4d64f8c0e391afb7d33859d11d412f9eb75c5637b1de570be7f0b75a95c5ef26"
+        },
+        "thumbnail": {
+          "url": "pixel-art/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 93539,
+          "sha256": "3eae54cabf8b614736ba250f0fccedbff0080f31b4a4291d6c6af6f3a5a4ca15"
+        },
+        "step": {
+          "url": "pixel-art/step.zip",
+          "files": 162,
+          "bytes": 1007876,
+          "sha256": "ffce50933c364c8b2db098e1dd6c1acb41bad96256c0008b154d3d7c6fb919d9"
+        }
+      }
+    },
+    {
+      "id": "single-brick",
+      "title": "Single brick",
+      "source": "github-io/examples/single-brick.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:db291f009107f56a1804f3f37253437fe72cd4f2789607adfb248d1aebecaf05",
+      "parts": 1,
+      "triangles": 1564,
+      "artifacts": {
+        "mesh": {
+          "url": "single-brick/mesh.json",
+          "format": "kernel-json",
+          "bytes": 109810,
+          "sha256": "6a25805ae844659112d88e7e9f6042ee465577e0ea38ee2a6b613235a3ddb644"
+        },
+        "glb": {
+          "url": "single-brick/model.glb",
+          "bytes": 75972,
+          "sha256": "0fa48b01f4ec7f67aebacf9d067483938b4dca5331bca791736e339c8adef7d2"
+        },
+        "dag": {
+          "url": "single-brick/dag.json",
+          "bytes": 21272,
+          "sha256": "9fa1583765929a6d6fb91cbcf6809cb6ff8b603243db348bd33bda5f607a48b8"
+        },
+        "thumbnail": {
+          "url": "single-brick/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 29489,
+          "sha256": "57fa503fd0dc342f7e27edd0635c4100bfd41396055041c106a341f82e22f1a0"
+        },
+        "step": {
+          "url": "single-brick/step.zip",
+          "files": 1,
+          "bytes": 6109,
+          "sha256": "4e63f52d9cd2f88d756b0ea0977f44e5bff3c8fface5288897e8c6ae8f4f305f"
+        }
+      }
+    },
+    {
+      "id": "three-bricks-row",
+      "title": "Three bricks row",
+      "source": "github-io/examples/three-bricks-row.py",
+      "params": {},
+      "kernel": "ironstream",
+      "kernelVersion": "0.1.0",
+      "meshCacheKey": "v2:8874202ef65a0b9566d73406d03db0708f8539657d0f3069b2819705750b910c",
+      "parts": 3,
+      "triangles": 4692,
+      "artifacts": {
+        "mesh": {
+          "url": "three-bricks-row/mesh.json",
+          "format": "kernel-json",
+          "bytes": 108742,
+          "sha256": "968fb5276e1bd40fe4bc22778b4fe5e18ee3777d89ca62a0522b22b284c8e83a"
+        },
+        "glb": {
+          "url": "three-bricks-row/model.glb",
+          "bytes": 76276,
+          "sha256": "0b9a0d3da526369afbf5a183c39199cca24d22df1a87dabeed8541a2ca9ea9c5"
+        },
+        "dag": {
+          "url": "three-bricks-row/dag.json",
+          "bytes": 46258,
+          "sha256": "cb0d3dc855a30da44bbc36257ec84495c6f23e065294f1a7a7654b832c36e968"
+        },
+        "thumbnail": {
+          "url": "three-bricks-row/thumbnail.png",
+          "width": 800,
+          "height": 600,
+          "bytes": 38701,
+          "sha256": "111cf0764ece075e48db3209c8718ef136bcf89d0ece2ff893cf19ab181771f3"
+        },
+        "step": {
+          "url": "three-bricks-row/step.zip",
+          "files": 3,
+          "bytes": 18465,
+          "sha256": "84628762b88564ffad8f79981f0291627d3dff0647ad8838c9454f8a62b9c024"
+        }
+      }
+    }
+  ]
+}
